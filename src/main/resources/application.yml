@@ -4,6 +4,9 @@ server:
 spring:
   application:
     name: openmrs-cce-receiver-adaptor
+  # Jackson 3 with Jackson 2's defaults, so the JSON of the REST answers stays the same as before.
+  jackson:
+    use-jackson2-defaults: true
 
 openmrs:
   rest:

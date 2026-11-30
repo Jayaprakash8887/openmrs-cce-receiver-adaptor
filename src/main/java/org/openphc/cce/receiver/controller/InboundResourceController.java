@@ -50,7 +50,7 @@ public class InboundResourceController {
             status = HttpStatus.SERVICE_UNAVAILABLE;
         } else {
             // All failed due to validation / mapping issues — non-retryable.
-            status = HttpStatus.UNPROCESSABLE_ENTITY;
+            status = HttpStatus.UNPROCESSABLE_CONTENT;
         }
 
         return ResponseEntity.status(status).body(response);
