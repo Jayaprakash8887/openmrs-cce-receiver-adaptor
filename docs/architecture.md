@@ -234,14 +234,15 @@ sequenceDiagram
 | Concern | Technology | Version |
 |---------|------------|---------|
 | Language | Java | 21 (LTS) |
-| Framework | Spring Boot | 3.4.1 |
-| Build tool | Gradle (Groovy DSL) | 8.x |
-| FHIR library | HAPI FHIR (R4 structures) | 7.4.0 |
+| Framework | Spring Boot | 4.0.10 |
+| Build tool | Gradle (Groovy DSL) | 9.x |
+| FHIR library | HAPI FHIR (R4 structures) | 9.0.0 |
+| JSON | Jackson 3 (`tools.jackson`), with Jackson 2's defaults so the JSON looks the same | (Spring Boot managed) |
 | HTTP client | Spring `RestClient` | (Spring Boot managed) |
 | Security | Spring Security + OAuth2 Resource Server | (Spring Boot managed) |
-| Retry | Spring Retry + Spring Aspects | (Spring Boot managed) |
+| Retry | Spring Retry + Spring Aspects | 2.0.13 (Spring Boot 4 no longer manages Spring Retry) |
 | Health & metrics | Spring Boot Actuator + Micrometer + Prometheus | |
-| Testing | JUnit 5, Mockito, WireMock | 3.9.2 |
+| Testing | JUnit 6, Mockito, WireMock | 3.13.2 |
 
 ### 4.1 Key Gradle Dependencies
 
@@ -251,12 +252,12 @@ implementation "ca.uhn.hapi.fhir:hapi-fhir-base:${hapiFhirVersion}"
 implementation "ca.uhn.hapi.fhir:hapi-fhir-structures-r4:${hapiFhirVersion}"
 
 // Spring Boot starters
-implementation 'org.springframework.boot:spring-boot-starter-web'
+implementation 'org.springframework.boot:spring-boot-starter-webmvc'
 implementation 'org.springframework.boot:spring-boot-starter-actuator'
 implementation 'org.springframework.boot:spring-boot-starter-validation'
 implementation 'org.springframework.boot:spring-boot-starter-security'
-implementation 'org.springframework.boot:spring-boot-starter-oauth2-resource-server'
-implementation 'org.springframework.retry:spring-retry'
+implementation 'org.springframework.boot:spring-boot-starter-security-oauth2-resource-server'
+implementation 'org.springframework.retry:spring-retry:2.0.13'
 implementation 'org.springframework:spring-aspects'
 
 // Metrics
