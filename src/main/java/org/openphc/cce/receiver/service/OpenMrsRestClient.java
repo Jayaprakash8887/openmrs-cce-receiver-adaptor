@@ -1,7 +1,8 @@
 package org.openphc.cce.receiver.service;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.json.JsonMapper;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
 import org.openphc.cce.receiver.exception.OpenMrsClientException;
 import org.openphc.cce.receiver.model.RoutingResult;
 import org.slf4j.Logger;
@@ -24,7 +25,7 @@ public class OpenMrsRestClient {
 
     private static final Logger log = LoggerFactory.getLogger(OpenMrsRestClient.class);
     private final RestClient restClient;
-    private final ObjectMapper objectMapper = new ObjectMapper();
+    private final ObjectMapper objectMapper = JsonMapper.builderWithJackson2Defaults().build();
 
     public OpenMrsRestClient(@Qualifier("openmrsRestClient") RestClient restClient) {
         this.restClient = restClient;
@@ -44,7 +45,7 @@ public class OpenMrsRestClient {
                     .body(String.class);
 
             JsonNode root = objectMapper.readTree(response);
-            String uuid = root.path("uuid").asText(null);
+            String uuid = root.path("uuid").asString(null);
 
             log.info("Created {} via REST {}: {}", resourceType, endpoint, uuid);
             return RoutingResult.success(resourceType, uuid, "REST:" + endpoint, 201, response);
@@ -118,9 +119,9 @@ public class OpenMrsRestClient {
             JsonNode results = objectMapper.readTree(response).path("results");
             if (results.isArray()) {
                 for (JsonNode order : results) {
-                    if (accessionNumber.equals(order.path("accessionNumber").asText(null))
+                    if (accessionNumber.equals(order.path("accessionNumber").asString(null))
                             && !order.path("voided").asBoolean(false)) {
-                        return order.path("uuid").asText(null);
+                        return order.path("uuid").asString(null);
                     }
                 }
             }
@@ -173,8 +174,8 @@ public class OpenMrsRestClient {
         }
         for (JsonNode result : results) {
             for (JsonNode id : result.path("identifiers")) {
-                if (identifier.equals(id.path("identifier").asText(null)) && !id.path("voided").asBoolean(false)) {
-                    return result.path("uuid").asText(null);
+                if (identifier.equals(id.path("identifier").asString(null)) && !id.path("voided").asBoolean(false)) {
+                    return result.path("uuid").asString(null);
                 }
             }
         }

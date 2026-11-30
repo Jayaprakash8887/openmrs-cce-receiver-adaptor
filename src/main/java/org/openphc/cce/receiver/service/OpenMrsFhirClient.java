@@ -1,7 +1,8 @@
 package org.openphc.cce.receiver.service;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.json.JsonMapper;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
 import org.openphc.cce.receiver.model.RoutingResult;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -17,7 +18,7 @@ public class OpenMrsFhirClient {
 
     private static final Logger log = LoggerFactory.getLogger(OpenMrsFhirClient.class);
     private final RestClient restClient;
-    private final ObjectMapper objectMapper = new ObjectMapper();
+    private final ObjectMapper objectMapper = JsonMapper.builderWithJackson2Defaults().build();
 
     public OpenMrsFhirClient(@Qualifier("fhirRestClient") RestClient restClient) {
         this.restClient = restClient;
@@ -37,7 +38,7 @@ public class OpenMrsFhirClient {
                     .body(String.class);
 
             JsonNode root = objectMapper.readTree(response);
-            String id = root.path("id").asText(null);
+            String id = root.path("id").asString(null);
 
             log.info("Created {} via FHIR: {}", resourceType, id);
             return RoutingResult.success(resourceType, id, "FHIR:/" + resourceType, 201, response);
