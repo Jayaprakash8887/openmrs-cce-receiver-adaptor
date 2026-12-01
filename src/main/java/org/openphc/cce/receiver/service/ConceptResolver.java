@@ -20,7 +20,7 @@ public class ConceptResolver {
     private static final Logger log = LoggerFactory.getLogger(ConceptResolver.class);
     private static final String NOT_FOUND = "__NOT_FOUND__";
     private final RestClient restClient;
-    private final ObjectMapper objectMapper = JsonMapper.builderWithJackson2Defaults().build();
+    private final ObjectMapper objectMapper = JsonMapper.builder().build();
     private final ConcurrentHashMap<String, String> cache = new ConcurrentHashMap<>();
 
     private static final Map<String, String> SYSTEM_TO_SOURCE = Map.ofEntries(

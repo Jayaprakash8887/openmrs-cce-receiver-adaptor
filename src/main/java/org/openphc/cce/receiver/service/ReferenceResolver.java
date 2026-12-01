@@ -19,7 +19,7 @@ public class ReferenceResolver {
     private static final Logger log = LoggerFactory.getLogger(ReferenceResolver.class);
     private final RestClient restClient;
     private final ProviderResolver providerResolver;
-    private final ObjectMapper objectMapper = JsonMapper.builderWithJackson2Defaults().build();
+    private final ObjectMapper objectMapper = JsonMapper.builder().build();
 
     private static final String UUID_PATTERN = "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$";
 

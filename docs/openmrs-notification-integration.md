@@ -208,7 +208,7 @@ public class OpenMrsNotificationClient {
     private static final int TEXT_COLUMN_LIMIT = 512;
 
     private final RestClient restClient;
-    private final ObjectMapper om = JsonMapper.builderWithJackson2Defaults().build();
+    private final ObjectMapper om = JsonMapper.builder().build();
 
     public OpenMrsNotificationClient(@Qualifier("openmrsRestClient") RestClient restClient) {
         this.restClient = restClient;

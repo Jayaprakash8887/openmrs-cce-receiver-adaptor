@@ -17,7 +17,7 @@ import java.util.List;
 public class BundleSplitter {
 
     private static final Logger log = LoggerFactory.getLogger(BundleSplitter.class);
-    private final ObjectMapper objectMapper = JsonMapper.builderWithJackson2Defaults().build();
+    private final ObjectMapper objectMapper = JsonMapper.builder().build();
 
     public List<ResourceEntry> split(String payload) {
         try {

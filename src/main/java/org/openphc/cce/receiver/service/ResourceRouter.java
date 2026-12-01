@@ -18,7 +18,7 @@ import java.util.concurrent.ConcurrentHashMap;
 public class ResourceRouter {
 
     private static final Logger log = LoggerFactory.getLogger(ResourceRouter.class);
-    private final ObjectMapper objectMapper = JsonMapper.builderWithJackson2Defaults().build();
+    private final ObjectMapper objectMapper = JsonMapper.builder().build();
 
     private final ReferenceResolver referenceResolver;
     private final ConceptResolver conceptResolver;

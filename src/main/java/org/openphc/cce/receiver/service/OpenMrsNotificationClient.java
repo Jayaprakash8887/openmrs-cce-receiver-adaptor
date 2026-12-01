@@ -40,7 +40,7 @@ public class OpenMrsNotificationClient {
 
     private final RestClient restClient;
     private final NotificationProperties props;
-    private final ObjectMapper om = JsonMapper.builderWithJackson2Defaults().build();
+    private final ObjectMapper om = JsonMapper.builder().build();
 
     /** (sourceKey -> emittedAtMillis) memo for short-window dedupe across retries. */
     private final ConcurrentHashMap<String, Long> dedupe = new ConcurrentHashMap<>();

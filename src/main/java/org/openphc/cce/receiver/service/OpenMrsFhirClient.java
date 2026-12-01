@@ -18,7 +18,7 @@ public class OpenMrsFhirClient {
 
     private static final Logger log = LoggerFactory.getLogger(OpenMrsFhirClient.class);
     private final RestClient restClient;
-    private final ObjectMapper objectMapper = JsonMapper.builderWithJackson2Defaults().build();
+    private final ObjectMapper objectMapper = JsonMapper.builder().build();
 
     public OpenMrsFhirClient(@Qualifier("fhirRestClient") RestClient restClient) {
         this.restClient = restClient;
