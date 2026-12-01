@@ -198,7 +198,7 @@ sequenceDiagram
 | Concern | Technology | Version |
 |---------|------------|---------|
 | Language | Java | 21 (LTS) |
-| Framework | Spring Boot | 4.0.10 |
+| Framework | Spring Boot | 4.2.0 |
 | Build tool | Gradle (Groovy DSL) | 9.x |
 | FHIR library | HAPI FHIR (R4 structures) | 9.0.0 |
 | JSON | Jackson 3 (`tools.jackson`), with Jackson 2's defaults so the JSON looks the same | (Spring Boot managed) |
