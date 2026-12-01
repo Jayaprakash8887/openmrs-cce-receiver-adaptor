@@ -240,7 +240,7 @@ sequenceDiagram
 | JSON | Jackson 3 (`tools.jackson`), with Jackson 3's own defaults | (Spring Boot managed) |
 | HTTP client | Spring `RestClient` | (Spring Boot managed) |
 | Security | Spring Security + OAuth2 Resource Server | (Spring Boot managed) |
-| Retry | Spring Retry + Spring Aspects | 2.0.13 (Spring Boot 4 no longer manages Spring Retry) |
+| Retry | Spring Framework `@Retryable` (built in, no extra library) | (Spring Boot managed) |
 | Health & metrics | Spring Boot Actuator + Micrometer + Prometheus | |
 | Testing | JUnit 6, Mockito, WireMock | 3.13.2 |
 
@@ -269,8 +269,6 @@ implementation 'org.springframework.boot:spring-boot-starter-actuator'
 implementation 'org.springframework.boot:spring-boot-starter-validation'
 implementation 'org.springframework.boot:spring-boot-starter-security'
 implementation 'org.springframework.boot:spring-boot-starter-security-oauth2-resource-server'
-implementation 'org.springframework.retry:spring-retry:2.0.13'
-implementation 'org.springframework:spring-aspects'
 
 // Metrics
 implementation 'io.micrometer:micrometer-registry-prometheus'
@@ -297,7 +295,7 @@ src/main/java/org/openphc/cce/receiver/
 │   ├── RestClientConfig.java                   # Two RestClient beans (REST + FHIR) with dual auth
 │   ├── SecurityConfig.java                     # Inbound API auth (disabled/Basic/JWT)
 │   ├── OAuth2TokenProvider.java                # Outbound OAuth2 Client Credentials token cache
-│   ├── RetryConfig.java                        # Spring Retry configuration
+│   ├── RetryConfig.java                        # Turns on @Retryable (Spring Framework)
 │   └── FhirConfig.java                         # Singleton FhirContext.forR4()
 ├── controller/
 │   └── InboundResourceController.java          # POST /api/v1/openmrs/fhir — main entry point
@@ -934,4 +932,4 @@ Separate from inbound. The adaptor authenticates to OpenMRS using credentials co
 | **O3-Aware** | Every Encounter gets a Visit; every identifier gets a location |
 | **Idempotent Creates** | Source-ID mapping detects re-sends |
 | **Dependency Ordering** | Resources sorted to ensure dependencies exist before dependents |
-| **Retry with Backoff** | 5xx errors retried 3 times with exponential backoff (1s, 2s, 4s) |
+| **Retry with Backoff** | A 5xx answer is retried. At most 3 calls in total, with waits of 1 s, then 2 s |
