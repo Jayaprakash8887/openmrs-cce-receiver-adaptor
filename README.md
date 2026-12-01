@@ -181,7 +181,7 @@ src/main/java/org/openphc/cce/receiver/
 │   ├── RestClientConfig.java          # REST + FHIR RestClient beans
 │   ├── SecurityConfig.java            # Inbound API auth
 │   ├── OAuth2TokenProvider.java       # Outbound OAuth2 token cache
-│   ├── RetryConfig.java               # Spring Retry configuration
+│   ├── RetryConfig.java               # Turns on @Retryable (Spring Framework)
 │   └── FhirConfig.java               # HAPI FHIR context (inbound parsing)
 ├── controller/
 │   └── InboundResourceController.java # POST /api/v1/openmrs/fhir

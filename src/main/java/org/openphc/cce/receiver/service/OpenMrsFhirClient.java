@@ -7,8 +7,7 @@ import org.openphc.cce.receiver.model.RoutingResult;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Qualifier;
-import org.springframework.retry.annotation.Backoff;
-import org.springframework.retry.annotation.Retryable;
+import org.springframework.resilience.annotation.Retryable;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.HttpServerErrorException;
 import org.springframework.web.client.RestClient;
@@ -24,9 +23,10 @@ public class OpenMrsFhirClient {
         this.restClient = restClient;
     }
 
-    @Retryable(retryFor = HttpServerErrorException.class,
-            maxAttempts = 3,
-            backoff = @Backoff(delay = 1000, multiplier = 2))
+    @Retryable(includes = HttpServerErrorException.class,
+            maxRetries = 2,           // 3 calls in total
+            delay = 1000, multiplier = 2,
+            maxDelay = 30000)         // the wait cap spring-retry used; waits here are 1 s and 2 s
     public RoutingResult create(String resourceType, String fhirJson) {
         try {
             log.debug("POST FHIR /{} - payload length: {}", resourceType, fhirJson.length());
@@ -51,9 +51,10 @@ public class OpenMrsFhirClient {
         }
     }
 
-    @Retryable(retryFor = HttpServerErrorException.class,
-            maxAttempts = 3,
-            backoff = @Backoff(delay = 1000, multiplier = 2))
+    @Retryable(includes = HttpServerErrorException.class,
+            maxRetries = 2,           // 3 calls in total
+            delay = 1000, multiplier = 2,
+            maxDelay = 30000)         // the wait cap spring-retry used; waits here are 1 s and 2 s
     public RoutingResult update(String resourceType, String id, String fhirJson) {
         try {
             log.debug("PUT FHIR /{}/{}", resourceType, id);
