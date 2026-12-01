@@ -9,7 +9,7 @@ A Spring Boot middleware that receives FHIR R4 payloads (Bundles or standalone r
 | Java | 21 |
 | Spring Boot | 4.2.0 |
 | HAPI FHIR | 9.0.0 (R4) |
-| Jackson | 3 (`tools.jackson`), with Jackson 2's defaults |
+| Jackson | 3 (`tools.jackson`), with Jackson 3's own defaults (see [architecture §4](docs/architecture.md#4-technology-stack)) |
 | Gradle | 9.9.3 wrapper (Groovy DSL) |
 
 

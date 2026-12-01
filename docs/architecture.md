@@ -237,12 +237,24 @@ sequenceDiagram
 | Framework | Spring Boot | 4.2.0 |
 | Build tool | Gradle (Groovy DSL) | 9.x |
 | FHIR library | HAPI FHIR (R4 structures) | 9.0.0 |
-| JSON | Jackson 3 (`tools.jackson`), with Jackson 2's defaults so the JSON looks the same | (Spring Boot managed) |
+| JSON | Jackson 3 (`tools.jackson`), with Jackson 3's own defaults | (Spring Boot managed) |
 | HTTP client | Spring `RestClient` | (Spring Boot managed) |
 | Security | Spring Security + OAuth2 Resource Server | (Spring Boot managed) |
 | Retry | Spring Retry + Spring Aspects | 2.0.13 (Spring Boot 4 no longer manages Spring Retry) |
 | Health & metrics | Spring Boot Actuator + Micrometer + Prometheus | |
 | Testing | JUnit 6, Mockito, WireMock | 3.13.2 |
+
+**JSON rules (Jackson 3's defaults).** The service reads every JSON body as a tree (`JsonNode`): the
+requests it receives and the answers from OpenMRS and the SPICE FHIR server. What this means:
+
+- Extra content after the JSON is rejected. Example: `{"resourceType":"Bundle"} x` is an error, not a Bundle.
+  - `POST /api/v1/openmrs/fhir`: HTTP 400 `FHIR_PARSING_ERROR`.
+  - Beckn webhooks: HTTP 400 `Nack` ("The body is not a JSON object").
+  - An OpenMRS answer with extra content can no longer be read. Each caller handles it as it handles any unreadable answer.
+- A `null` for a number or true/false field of a Java class is rejected. The service binds no JSON to
+  Java classes, so this does not affect it today.
+- Fields of a Java class are written in A-Z order. The service's answers are records, maps and trees,
+  so their field order does not change.
 
 ### 4.1 Key Gradle Dependencies
 

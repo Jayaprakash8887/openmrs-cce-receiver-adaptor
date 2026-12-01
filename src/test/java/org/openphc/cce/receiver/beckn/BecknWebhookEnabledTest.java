@@ -80,7 +80,7 @@ class BecknWebhookEnabledTest {
         ONIX.stop();
     }
 
-    private static final ObjectMapper OM = JsonMapper.builderWithJackson2Defaults().build();
+    private static final ObjectMapper OM = JsonMapper.builder().build();
 
     @Autowired
     MockMvc mvc;

@@ -24,7 +24,7 @@ import static org.junit.jupiter.api.Assertions.fail;
 
 class OpenMrsNotificationClientTest {
 
-    private static final ObjectMapper OM = JsonMapper.builderWithJackson2Defaults().build();
+    private static final ObjectMapper OM = JsonMapper.builder().build();
 
     private WireMockServer wm;
     private OpenMrsNotificationClient client;

@@ -25,7 +25,7 @@ public class OpenMrsRestClient {
 
     private static final Logger log = LoggerFactory.getLogger(OpenMrsRestClient.class);
     private final RestClient restClient;
-    private final ObjectMapper objectMapper = JsonMapper.builderWithJackson2Defaults().build();
+    private final ObjectMapper objectMapper = JsonMapper.builder().build();
 
     public OpenMrsRestClient(@Qualifier("openmrsRestClient") RestClient restClient) {
         this.restClient = restClient;

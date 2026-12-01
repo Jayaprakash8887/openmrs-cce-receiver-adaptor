@@ -51,7 +51,7 @@ public class PatientProvisioner {
     private final DiscoveredConfig discoveredConfig;
     private final OpenMrsConfigDiscovery configDiscovery;
     private final SpicePatientLookup spicePatientLookup;
-    private final ObjectMapper objectMapper = JsonMapper.builderWithJackson2Defaults().build();
+    private final ObjectMapper objectMapper = JsonMapper.builder().build();
     private final String placeholderIdentifierTypeName;
 
     public PatientProvisioner(@Qualifier("openmrsRestClient") RestClient restClient,

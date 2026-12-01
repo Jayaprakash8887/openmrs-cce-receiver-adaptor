@@ -24,7 +24,7 @@ public class PatientIdentifierEnricher {
     private final RestClient restClient;
     private final DiscoveredConfig discoveredConfig;
     private final OpenMrsProperties properties;
-    private final ObjectMapper objectMapper = JsonMapper.builderWithJackson2Defaults().build();
+    private final ObjectMapper objectMapper = JsonMapper.builder().build();
 
     public PatientIdentifierEnricher(@Qualifier("openmrsRestClient") RestClient restClient,
                                      DiscoveredConfig discoveredConfig,

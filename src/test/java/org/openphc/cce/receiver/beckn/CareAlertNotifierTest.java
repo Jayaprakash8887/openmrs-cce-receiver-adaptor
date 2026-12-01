@@ -25,7 +25,7 @@ import static org.mockito.Mockito.when;
 
 class CareAlertNotifierTest {
 
-    private static final ObjectMapper OM = JsonMapper.builderWithJackson2Defaults().build();
+    private static final ObjectMapper OM = JsonMapper.builder().build();
 
     /** context.messageId of the requests. CCE sets it to the delivery id, as it does message.id. */
     static final String MESSAGE_ID = "7a7a7a7a-0000-4000-8000-000000000002";

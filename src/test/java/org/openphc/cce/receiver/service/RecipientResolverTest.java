@@ -22,7 +22,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class RecipientResolverTest {
 
-    private static final ObjectMapper OM = JsonMapper.builderWithJackson2Defaults().build();
+    private static final ObjectMapper OM = JsonMapper.builder().build();
 
     private WireMockServer wm;
     private NotificationProperties props;

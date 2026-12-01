@@ -33,7 +33,7 @@ import java.util.concurrent.ConcurrentHashMap;
 public class RecipientResolver {
 
     private static final Logger log = LoggerFactory.getLogger(RecipientResolver.class);
-    private final ObjectMapper om = JsonMapper.builderWithJackson2Defaults().build();
+    private final ObjectMapper om = JsonMapper.builder().build();
 
     private final RestClient restClient;
     private final NotificationProperties props;

@@ -44,7 +44,7 @@ public class BecknConfig {
      * {@code on_update} is sent at most once.
      *
      * <p>It writes and reads JSON with the app's own {@link JsonMapper}. A client made with
-     * {@code RestClient.builder()} would otherwise get a plain Jackson 3 mapper, with other defaults.
+     * {@code RestClient.builder()} would otherwise make its own mapper, without the app's settings.
      */
     @Bean(ONIX_CLIENT)
     public RestClient becknOnixRestClient(BecknProperties props, JsonMapper jsonMapper) {

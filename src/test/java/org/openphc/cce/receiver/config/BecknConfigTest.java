@@ -12,7 +12,7 @@ class BecknConfigTest {
     private final ApplicationContextRunner runner = new ApplicationContextRunner()
             .withUserConfiguration(BecknConfig.class)
             // The onix client writes JSON with the app's mapper; Boot provides it in the real app.
-            .withBean(JsonMapper.class, () -> JsonMapper.builderWithJackson2Defaults().build());
+            .withBean(JsonMapper.class, () -> JsonMapper.builder().build());
 
     private static final String[] COMPLETE = {
             "receiver.beckn.enabled=true",

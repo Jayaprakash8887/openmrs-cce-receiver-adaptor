@@ -34,7 +34,7 @@ public class VisitManager {
     private final DiscoveredConfig discoveredConfig;
     private final ReferralProperties referralProperties;
     private final PatientProvisioner patientProvisioner;
-    private final ObjectMapper objectMapper = JsonMapper.builderWithJackson2Defaults().build();
+    private final ObjectMapper objectMapper = JsonMapper.builder().build();
 
     public VisitManager(@Qualifier("openmrsRestClient") RestClient restClient,
                         DiscoveredConfig discoveredConfig,

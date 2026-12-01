@@ -67,7 +67,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 class HealthReferralFlowTest {
 
     private static final WireMockServer ONIX = new WireMockServer(options().dynamicPort());
-    private static final ObjectMapper OM = JsonMapper.builderWithJackson2Defaults().build();
+    private static final ObjectMapper OM = JsonMapper.builder().build();
     private static final String ABHA = "07006101343534";
 
     static {

@@ -33,7 +33,7 @@ public class ProviderResolver {
     private static final Logger log = LoggerFactory.getLogger(ProviderResolver.class);
 
     private final RestClient restClient;
-    private final ObjectMapper objectMapper = JsonMapper.builderWithJackson2Defaults().build();
+    private final ObjectMapper objectMapper = JsonMapper.builder().build();
     private final String externalIdentifierPrefix;
     private final boolean autoCreateExternal;
     private final String fallbackProviderName;

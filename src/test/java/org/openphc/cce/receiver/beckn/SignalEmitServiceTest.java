@@ -19,7 +19,7 @@ import static org.openphc.cce.receiver.beckn.SygnalTestMessages.*;
 /** The answers that need a broken executor or notifier. */
 class SignalEmitServiceTest {
 
-    private static final ObjectMapper OM = JsonMapper.builderWithJackson2Defaults().build();
+    private static final ObjectMapper OM = JsonMapper.builder().build();
     private static final BecknProperties PROPS = new BecknProperties(true, null,
             new BecknProperties.Self(SELF_ID, null, null, null), null, null, new BecknProperties.Cce(CCE_ID));
 
