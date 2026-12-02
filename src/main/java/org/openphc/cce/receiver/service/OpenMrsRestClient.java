@@ -1,15 +1,15 @@
 package org.openphc.cce.receiver.service;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.json.JsonMapper;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
 import org.openphc.cce.receiver.exception.OpenMrsClientException;
 import org.openphc.cce.receiver.model.RoutingResult;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.http.HttpStatusCode;
-import org.springframework.retry.annotation.Backoff;
-import org.springframework.retry.annotation.Retryable;
+import org.springframework.resilience.annotation.Retryable;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.HttpClientErrorException;
 import org.springframework.web.client.HttpServerErrorException;
@@ -20,15 +20,16 @@ public class OpenMrsRestClient {
 
     private static final Logger log = LoggerFactory.getLogger(OpenMrsRestClient.class);
     private final RestClient restClient;
-    private final ObjectMapper objectMapper = new ObjectMapper();
+    private final ObjectMapper objectMapper = JsonMapper.builder().build();
 
     public OpenMrsRestClient(@Qualifier("openmrsRestClient") RestClient restClient) {
         this.restClient = restClient;
     }
 
-    @Retryable(retryFor = HttpServerErrorException.class,
-            maxAttempts = 3,
-            backoff = @Backoff(delay = 1000, multiplier = 2))
+    @Retryable(includes = HttpServerErrorException.class,
+            maxRetries = 2,           // 3 calls in total
+            delay = 1000, multiplier = 2,
+            maxDelay = 30000)         // the wait cap spring-retry used; waits here are 1 s and 2 s
     public RoutingResult create(String endpoint, String payload, String resourceType) {
         try {
             log.debug("POST {} - payload length: {}", endpoint, payload.length());
@@ -40,7 +41,7 @@ public class OpenMrsRestClient {
                     .body(String.class);
 
             JsonNode root = objectMapper.readTree(response);
-            String uuid = root.path("uuid").asText(null);
+            String uuid = root.path("uuid").asString(null);
 
             log.info("Created {} via REST {}: {}", resourceType, endpoint, uuid);
             return RoutingResult.success(resourceType, uuid, "REST:" + endpoint, 201, response);
@@ -59,9 +60,10 @@ public class OpenMrsRestClient {
         }
     }
 
-    @Retryable(retryFor = HttpServerErrorException.class,
-            maxAttempts = 3,
-            backoff = @Backoff(delay = 1000, multiplier = 2))
+    @Retryable(includes = HttpServerErrorException.class,
+            maxRetries = 2,           // 3 calls in total
+            delay = 1000, multiplier = 2,
+            maxDelay = 30000)         // the wait cap spring-retry used; waits here are 1 s and 2 s
     public RoutingResult update(String endpoint, String uuid, String payload, String resourceType) {
         try {
             log.debug("PUT {}/{} - payload length: {}", endpoint, uuid, payload.length());
@@ -114,9 +116,9 @@ public class OpenMrsRestClient {
             JsonNode results = objectMapper.readTree(response).path("results");
             if (results.isArray()) {
                 for (JsonNode order : results) {
-                    if (accessionNumber.equals(order.path("accessionNumber").asText(null))
+                    if (accessionNumber.equals(order.path("accessionNumber").asString(null))
                             && !order.path("voided").asBoolean(false)) {
-                        return order.path("uuid").asText(null);
+                        return order.path("uuid").asString(null);
                     }
                 }
             }
@@ -136,7 +138,7 @@ public class OpenMrsRestClient {
             JsonNode root = objectMapper.readTree(response);
             JsonNode results = root.path("results");
             if (results.isArray() && !results.isEmpty()) {
-                return results.get(0).path("uuid").asText(null);
+                return results.get(0).path("uuid").asString(null);
             }
         } catch (Exception e) {
             log.debug("Identifier search failed: {}", e.getMessage());
