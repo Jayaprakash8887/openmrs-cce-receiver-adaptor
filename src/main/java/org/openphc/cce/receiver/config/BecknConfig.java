@@ -5,10 +5,8 @@ import org.springframework.boot.context.properties.EnableConfigurationProperties
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.client.JdkClientHttpRequestFactory;
-import org.springframework.http.converter.json.JacksonJsonHttpMessageConverter;
 import org.springframework.scheduling.concurrent.ThreadPoolTaskExecutor;
 import org.springframework.web.client.RestClient;
-import tools.jackson.databind.json.JsonMapper;
 
 import java.net.http.HttpClient;
 import java.time.Duration;
@@ -42,12 +40,9 @@ public class BecknConfig {
     /**
      * The JDK HTTP client, not {@code HttpURLConnection}: it never repeats a POST by itself, so
      * {@code on_update} is sent at most once.
-     *
-     * <p>It writes and reads JSON with the app's own {@link JsonMapper}. A client made with
-     * {@code RestClient.builder()} would otherwise make its own mapper, without the app's settings.
      */
     @Bean(ONIX_CLIENT)
-    public RestClient becknOnixRestClient(BecknProperties props, JsonMapper jsonMapper) {
+    public RestClient becknOnixRestClient(BecknProperties props) {
         HttpClient http = HttpClient.newBuilder()
                 .version(HttpClient.Version.HTTP_1_1)
                 .connectTimeout(ONIX_CONNECT_TIMEOUT)
@@ -57,8 +52,6 @@ public class BecknConfig {
         return RestClient.builder()
                 .baseUrl(withoutTrailingSlash(props.onix().bppCallerUrl()))
                 .requestFactory(factory)
-                .configureMessageConverters(converters -> converters.registerDefaults()
-                        .withJsonConverter(new JacksonJsonHttpMessageConverter(jsonMapper)))
                 .build();
     }
 
