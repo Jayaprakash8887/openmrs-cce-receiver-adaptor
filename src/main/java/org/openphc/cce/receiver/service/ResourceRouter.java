@@ -6,7 +6,7 @@ import tools.jackson.databind.ObjectMapper;
 import tools.jackson.databind.node.ObjectNode;
 import org.openphc.cce.receiver.config.ReferralProperties;
 import org.openphc.cce.receiver.exception.FhirParsingException;
-import org.openphc.cce.receiver.exception.OpenMrsClientException;
+import org.openphc.cce.receiver.exception.OpenMrsUnavailableException;
 import org.openphc.cce.receiver.exception.ResourceTransformException;
 import org.openphc.cce.receiver.model.ResourceEntry;
 import org.openphc.cce.receiver.model.RoutingResult;
@@ -127,12 +127,9 @@ public class ResourceRouter {
      */
     static int statusFor(Exception e) {
         if (e instanceof FhirParsingException) return 400;
-        if (e instanceof ResourceTransformException) return 422;
+        if (e instanceof OpenMrsUnavailableException) return 503;    // OpenMRS could not answer a lookup: retry
+        if (e instanceof ResourceTransformException) return 422;     // OpenMRS answered "no such concept"
         if (e instanceof HttpServerErrorException hse) return hse.getStatusCode().value(); // OpenMRS down: retry
-        if (e instanceof OpenMrsClientException ome) {
-            int code = ome.getStatusCode();
-            return code >= 400 && code <= 599 ? code : 502;
-        }
         return 500;
     }
 

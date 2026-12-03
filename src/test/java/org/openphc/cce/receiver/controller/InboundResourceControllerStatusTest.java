@@ -4,19 +4,34 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.openphc.cce.receiver.config.ReferralProperties;
+import jakarta.servlet.ReadListener;
+import jakarta.servlet.ServletInputStream;
 import org.openphc.cce.receiver.exception.GlobalExceptionHandler;
+import org.openphc.cce.receiver.exception.OpenMrsUnavailableException;
 import org.openphc.cce.receiver.exception.ResourceTransformException;
 import org.openphc.cce.receiver.model.RoutingResult;
 import org.openphc.cce.receiver.service.*;
+import org.springframework.http.HttpInputMessage;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.converter.HttpMessageNotReadableException;
+import org.springframework.mock.http.MockHttpInputMessage;
+import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.web.client.HttpServerErrorException;
+import tools.jackson.core.exc.JacksonIOException;
+import tools.jackson.core.exc.StreamReadException;
 
+import java.io.IOException;
+import java.net.SocketTimeoutException;
+
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.spy;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -81,10 +96,20 @@ class InboundResourceControllerStatusTest {
     }
 
     @Test
-    @DisplayName("a resource that cannot be mapped to OpenMRS is a 422, not a 503")
+    @DisplayName("a resource OpenMRS answered it cannot map (no such concept) is a 422, not a 503")
     void transformFailure() throws Exception {
         when(transformer.transform(any(), eq("Observation"))).thenThrow(new ResourceTransformException("no concept"));
         deliver("{\"resourceType\":\"Observation\"}").andExpect(status().isUnprocessableContent());
+    }
+
+    @Test
+    @DisplayName("a mapping that fails because OpenMRS could not answer a lookup is a 503, not a 422")
+    void transformLookupUnavailable() throws Exception {
+        when(transformer.transform(any(), eq("Observation")))
+                .thenThrow(new OpenMrsUnavailableException("concept search failed", new IOException("Connection refused")));
+        deliver("{\"resourceType\":\"Observation\"}")
+                .andExpect(status().isServiceUnavailable())
+                .andExpect(jsonPath("$.results[0].httpStatus").value(503));
     }
 
     @Test
@@ -118,6 +143,65 @@ class InboundResourceControllerStatusTest {
     void unknownPath() throws Exception {
         mvc.perform(post("/api/v1/no-such-path").contentType("application/json").content("{}"))
                 .andExpect(status().isNotFound());
+    }
+
+    @Test
+    @DisplayName("a body cut off by a network fault (read timeout) is a 408, so CCE sends it again")
+    void cutOffBody() throws Exception {
+        mvc.perform(post(PATH).contentType("application/fhir+json").content("{\"resourceType\":\"Observation\"}")
+                        .with(InboundResourceControllerStatusTest::bodyTimesOut))
+                .andExpect(status().isRequestTimeout())
+                .andExpect(jsonPath("$.error").value("REQUEST_BODY_INCOMPLETE"));
+        verifyNoInteractions(restClient, fhirClient, transformer);
+    }
+
+    @Test
+    @DisplayName("an empty body is still a 400")
+    void emptyBody() throws Exception {
+        deliver("").andExpect(status().isBadRequest()).andExpect(jsonPath("$.error").value("FHIR_PARSING_ERROR"));
+    }
+
+    @Test
+    @DisplayName("a Jackson parse error while reading the body is a 400, a Jackson-wrapped I/O error is a 408")
+    void jacksonFailuresWhileReadingTheBody() {
+        GlobalExceptionHandler handler = new GlobalExceptionHandler();
+        HttpInputMessage body = new MockHttpInputMessage(new byte[0]);
+
+        var parseError = new HttpMessageNotReadableException("JSON parse error",
+                new StreamReadException("Unexpected character ('x')"), body);
+        assertThat(handler.handleNotReadable(parseError).getStatusCode().value()).isEqualTo(400);
+
+        var ioError = new HttpMessageNotReadableException("I/O error",
+                JacksonIOException.construct(new SocketTimeoutException("Read timed out")), body);
+        assertThat(handler.handleNotReadable(ioError).getStatusCode().value()).isEqualTo(408);
+    }
+
+    /** Replaces the request body with a stream that fails like a socket read timeout. */
+    private static MockHttpServletRequest bodyTimesOut(MockHttpServletRequest request) {
+        MockHttpServletRequest timingOut = spy(request);
+        doReturn(new TimingOutStream()).when(timingOut).getInputStream();
+        return timingOut;
+    }
+
+    private static final class TimingOutStream extends ServletInputStream {
+        @Override
+        public int read() throws IOException {
+            throw new SocketTimeoutException("Read timed out");
+        }
+
+        @Override
+        public boolean isFinished() {
+            return false;
+        }
+
+        @Override
+        public boolean isReady() {
+            return true;
+        }
+
+        @Override
+        public void setReadListener(ReadListener listener) {
+        }
     }
 
     @Test

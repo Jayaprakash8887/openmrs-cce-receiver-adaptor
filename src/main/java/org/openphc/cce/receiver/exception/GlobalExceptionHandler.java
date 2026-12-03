@@ -10,6 +10,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 
+import java.io.IOException;
 import java.time.Instant;
 import java.util.Map;
 
@@ -51,12 +52,40 @@ public class GlobalExceptionHandler {
 
     @ExceptionHandler(HttpMessageNotReadableException.class)
     public ResponseEntity<Map<String, Object>> handleNotReadable(HttpMessageNotReadableException ex) {
+        if (bodyWasCutOff(ex)) {
+            // The connection broke or timed out while the body was read. The request itself may be
+            // fine, so answer 408: the caller sends it again. A 400 would make it give up.
+            log.warn("Request body not received in full: {}", ex.getMessage());
+            return ResponseEntity.status(HttpStatus.REQUEST_TIMEOUT).body(Map.of(
+                    "error", "REQUEST_BODY_INCOMPLETE",
+                    "message", "The request body was not received in full. Send it again.",
+                    "timestamp", Instant.now().toString()
+            ));
+        }
         log.warn("Unreadable request body: {}", ex.getMessage());
         return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(Map.of(
                 "error", "FHIR_PARSING_ERROR",
                 "message", "Request body is missing or unreadable",
                 "timestamp", Instant.now().toString()
         ));
+    }
+
+    /**
+     * Whether reading the body failed on the network (an {@link IOException} such as a read timeout
+     * or a closed connection), not on its content.
+     *
+     * <p>Jackson parse errors are not network failures. This service uses Jackson 3, where they are
+     * not {@code IOException}s, and a real I/O error is wrapped with its {@code IOException} as the
+     * cause. In Jackson 2 they are {@code IOException}s (package {@code com.fasterxml.jackson}), so
+     * they are skipped by name.
+     */
+    private static boolean bodyWasCutOff(HttpMessageNotReadableException ex) {
+        for (Throwable cause = ex.getCause(); cause != null; cause = cause.getCause()) {
+            if (cause instanceof IOException && !cause.getClass().getName().startsWith("com.fasterxml.jackson.")) {
+                return true;
+            }
+        }
+        return false;
     }
 
     @ExceptionHandler(Exception.class)
