@@ -7,7 +7,13 @@ import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestClient;
 import org.springframework.web.client.RestClientException;
 
+import java.net.URLEncoder;
+import java.nio.charset.StandardCharsets;
 import java.time.Instant;
+import java.util.LinkedHashMap;
+import java.util.Map;
+import java.util.Objects;
+import java.util.StringJoiner;
 
 @Component
 public class OAuth2TokenProvider {
@@ -33,23 +39,43 @@ public class OAuth2TokenProvider {
         }
 
         var oauth2 = auth.oauth2();
-        String body = "grant_type=client_credentials"
-                + "&client_id=" + oauth2.clientId()
-                + "&client_secret=" + oauth2.clientSecret();
-        if (oauth2.scope() != null && !oauth2.scope().isBlank()) {
-            body += "&scope=" + oauth2.scope();
-        }
-
         log.debug("Requesting OAuth2 token from {}", oauth2.tokenUrl());
 
         // Every failure here is an OAuth2TokenException: the token server is down, refused us, or
         // sent an answer without a token. Callers treat it as "OpenMRS could not answer" (503).
-        OAuth2TokenResponse token = OAuth2TokenResponse.read(requestToken(oauth2.tokenUrl(), body));
+        OAuth2TokenResponse token = OAuth2TokenResponse.read(requestToken(oauth2.tokenUrl(), tokenRequestForm(oauth2)));
         cachedToken = token.accessToken();
         tokenExpiry = Instant.now().plusSeconds(token.lifetimeSeconds() - 30); // refresh 30s before expiry
 
         log.debug("OAuth2 token acquired, expires in {}s", token.lifetimeSeconds());
         return cachedToken;
+    }
+
+    /**
+     * The client credentials request: {@code grant_type}, {@code client_id}, {@code client_secret},
+     * and {@code scope} when it is set.
+     */
+    static String tokenRequestForm(OpenMrsProperties.AuthProperties.OAuth2Properties oauth2) {
+        Map<String, String> fields = new LinkedHashMap<>();
+        fields.put("grant_type", "client_credentials");
+        fields.put("client_id", Objects.toString(oauth2.clientId(), ""));
+        fields.put("client_secret", Objects.toString(oauth2.clientSecret(), ""));
+        if (oauth2.scope() != null && !oauth2.scope().isBlank()) {
+            fields.put("scope", oauth2.scope());
+        }
+        return formEncode(fields);
+    }
+
+    /**
+     * Builds an {@code application/x-www-form-urlencoded} body, in the given order. Every name and
+     * value is encoded as UTF-8, so a secret with {@code &}, {@code =}, {@code +} or {@code %}
+     * arrives unchanged. A space becomes {@code +}, as form encoding allows.
+     */
+    static String formEncode(Map<String, String> fields) {
+        StringJoiner form = new StringJoiner("&");
+        fields.forEach((name, value) -> form.add(
+                URLEncoder.encode(name, StandardCharsets.UTF_8) + "=" + URLEncoder.encode(value, StandardCharsets.UTF_8)));
+        return form.toString();
     }
 
     /**

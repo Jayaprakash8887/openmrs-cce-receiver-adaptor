@@ -889,7 +889,9 @@ Separate from inbound. The adaptor authenticates to OpenMRS using credentials co
 - `basic`: nothing is cached. Every call sends the configured user name and password. OpenMRS's session cookie (`JSESSIONID`) is not kept.
 - `oauth2`: the token is cached until shortly before it expires. On a 401, `BearerTokenInterceptor` drops it, so the next try fetches a new token.
 
-**How the OAuth2 token is read (`oauth2`):**
+**How the OAuth2 token is requested and read (`oauth2`):**
+- The request is a form post: `grant_type=client_credentials`, `client_id`, `client_secret`, and `scope` when it is set.
+- Every name and value is form-encoded (UTF-8). A secret with `&`, `+`, `=` or `%` arrives unchanged. A space is sent as `+`.
 - The token server's answer is read as JSON. Example: `{"access_token":"abc","expires_in":300,"token_type":"Bearer"}`.
 - `access_token` is required.
 - `expires_in` may be a number (`300`) or a numeric string (`"300"`). If it is missing or not usable, the token is kept for 300 s.
