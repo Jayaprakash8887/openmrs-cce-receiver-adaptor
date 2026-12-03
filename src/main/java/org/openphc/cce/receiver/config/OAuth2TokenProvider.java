@@ -58,6 +58,20 @@ public class OAuth2TokenProvider {
         return cachedToken;
     }
 
+    /**
+     * Forgets a token OpenMRS refused (401), so the next call fetches a new one. Without this, every
+     * retry would send the same refused token until it expires by the clock.
+     *
+     * <p>Only that exact token is dropped. If another thread already fetched a new one, it stays.
+     */
+    public synchronized void invalidate(String refusedToken) {
+        if (refusedToken != null && refusedToken.equals(cachedToken)) {
+            log.info("OpenMRS refused the cached OAuth2 token; a new one will be fetched");
+            cachedToken = null;
+            tokenExpiry = Instant.MIN;
+        }
+    }
+
     private String extractJsonField(String json, String field) {
         if (json == null) return null;
         String key = "\"" + field + "\"";

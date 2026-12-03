@@ -190,8 +190,8 @@ sequenceDiagram
 ```
 
 > **Which failures are retried.** The caller retries 5xx, 408 and 429, and gives up on any other 4xx. So:
-> - **422** only for a failure that can never succeed. Example: OpenMRS answered that it has no such concept.
-> - **503** when OpenMRS is down or cannot be reached. Also when it refuses the receiver's credentials (401 / 403) during a concept lookup.
+> - **422** only for a failure that can never succeed. Examples: OpenMRS answered that it has no such concept, or it refused the resource (400 or 409 validation).
+> - **503** when OpenMRS is down or cannot be reached, or refuses the receiver's credentials (401 / 403). This holds for concept lookups and for the create or update itself.
 > - **408** when the request body was cut off (the connection broke or timed out while it was read).
 >
 > The full table is in [api-reference.md](api-reference.md#response-status-code-matrix).
@@ -265,6 +265,7 @@ src/main/java/org/openphc/cce/receiver/
 │   ├── RestClientConfig.java                   # Two RestClient beans (REST + FHIR) with dual auth
 │   ├── SecurityConfig.java                     # Inbound API auth (disabled/Basic/JWT)
 │   ├── OAuth2TokenProvider.java                # Outbound OAuth2 Client Credentials token cache
+│   ├── BearerTokenInterceptor.java             # Adds the token; drops it when OpenMRS answers 401
 │   ├── RetryConfig.java                        # Turns on @Retryable (Spring Framework)
 │   └── FhirConfig.java                         # Singleton FhirContext.forR4()
 ├── controller/
@@ -880,6 +881,11 @@ Separate from inbound. The adaptor authenticates to OpenMRS using credentials co
 |-----------|-------------|-----------------|
 | `basic` | HTTP Basic Authentication (default) | `username`, `password` |
 | `oauth2` | OAuth2 Client Credentials grant | `oauth2.token-url`, `oauth2.client-id`, `oauth2.client-secret` |
+
+**When OpenMRS refuses the credentials (401 / 403):**
+- The resource is answered 503, so the caller retries the delivery. This holds for lookups and for the create or update itself.
+- `basic`: nothing is cached. Every call sends the configured user name and password. OpenMRS's session cookie (`JSESSIONID`) is not kept.
+- `oauth2`: the token is cached until shortly before it expires. On a 401, `BearerTokenInterceptor` drops it, so the next try fetches a new token.
 
 ### 9.5 Configuration Summary
 
