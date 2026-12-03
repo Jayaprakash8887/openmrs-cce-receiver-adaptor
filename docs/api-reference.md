@@ -158,12 +158,13 @@ The adaptor returns one of the following status codes based on the per-resource 
 |--------|-----------|---------------|
 | `202 Accepted` | All resources in the bundle processed successfully | Mark delivery complete |
 | `207 Multi-Status` | Bundle partially succeeded — at least one resource succeeded **and** at least one failed | Inspect `results[]`; do **not** retry the whole delivery |
-| `422 Unprocessable Entity` | All resources failed and **none** of the failures look transient (validation / mapping / 4xx from OpenMRS) | Do **not** retry; surface to operator |
+| `422 Unprocessable Entity` | All resources failed and **none** of the failures look transient (a resource type this receiver has no mapping for, e.g. `CommunicationRequest`; validation / mapping / 4xx from OpenMRS) | Do **not** retry; surface to operator |
 | `503 Service Unavailable` | All resources failed and **at least one** failure is transient (HTTP 5xx, 408, 429, or status `0` with a transport-error message such as `timeout`, `unavailable`, `unreachable`, `refused`, `connect`) | Retry with exponential backoff |
-| `400 Bad Request` | Body is not valid JSON / not parseable as a FHIR resource | Do not retry; fix payload |
+| `400 Bad Request` | Body is not valid JSON, or is JSON but no FHIR resource (not an object, or no `resourceType`) | Do not retry; fix payload |
+| `404 Not Found` / `405 Method Not Allowed` / `415 Unsupported Media Type` | Wrong path, method (e.g. `GET`) or content type | Do not retry; fix the caller's configuration |
 | `401 Unauthorized` | Missing or invalid credentials (when `cce.security.enabled=true`) | Re-auth and retry |
 
-> **Retryable-failure classification.** A failure is treated as retryable only when the underlying call indicates a transient server-side or network problem. Definitive client errors (4xx with status, validation rejections from OpenMRS) are **not** retried, even if their stack-trace bodies happen to mention transport-level keywords. See `InboundResourceController#hasRetryableFailure` for the exact rules.
+> **Retryable-failure classification.** A failure is treated as retryable only when the underlying call indicates a transient server-side or network problem. Definitive client errors (4xx with status, validation rejections from OpenMRS) are **not** retried, even if their stack-trace bodies happen to mention transport-level keywords. A resource type the receiver cannot route is refused before OpenMRS is called. Only an unexpected internal error or an OpenMRS/network failure is reported 5xx. See `InboundResourceController#hasRetryableFailure` and `ResourceRouter#statusFor` for the exact rules.
 
 ---
 

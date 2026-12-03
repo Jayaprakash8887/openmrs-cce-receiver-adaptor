@@ -282,7 +282,7 @@ src/main/java/org/openphc/cce/receiver/
 ├── fhir/
 │   └── FhirResourceParser.java                 # HAPI FHIR parse/encode wrapper
 └── exception/
-    ├── FhirParsingException.java               # 422 — invalid FHIR JSON
+    ├── FhirParsingException.java               # 400 — invalid JSON / not a FHIR resource
     ├── ResourceTransformException.java         # 422 — FHIR→REST transform failure
     ├── OpenMrsClientException.java             # 502 — OpenMRS communication failure
     └── GlobalExceptionHandler.java             # @ControllerAdvice — JSON error responses
