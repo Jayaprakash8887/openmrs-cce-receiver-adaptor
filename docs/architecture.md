@@ -265,6 +265,7 @@ src/main/java/org/openphc/cce/receiver/
 │   ├── RestClientConfig.java                   # Two RestClient beans (REST + FHIR) with dual auth
 │   ├── SecurityConfig.java                     # Inbound API auth (disabled/Basic/JWT)
 │   ├── OAuth2TokenProvider.java                # Outbound OAuth2 Client Credentials token cache
+│   ├── OAuth2TokenResponse.java                # Reads access_token and expires_in from the token server's answer
 │   ├── BearerTokenInterceptor.java             # Adds the token; drops it when OpenMRS answers 401
 │   ├── RetryConfig.java                        # Turns on @Retryable (Spring Framework)
 │   └── FhirConfig.java                         # Singleton FhirContext.forR4()
@@ -294,6 +295,7 @@ src/main/java/org/openphc/cce/receiver/
     ├── FhirParsingException.java               # 400 — invalid JSON / not a FHIR resource
     ├── ResourceTransformException.java         # 422 — can never be mapped (e.g. OpenMRS has no such concept)
     ├── OpenMrsUnavailableException.java        # 503 — OpenMRS could not answer a lookup (down, 5xx, 401/403, 429)
+    ├── OAuth2TokenException.java               # 503 — no OAuth2 token for OpenMRS (token server down, refused, bad answer)
     ├── OpenMrsClientException.java             # 502 — OpenMRS communication failure
     └── GlobalExceptionHandler.java             # @ControllerAdvice — JSON error responses (400 bad body, 408 body cut off)
 ```
@@ -305,7 +307,7 @@ src/main/java/org/openphc/cce/receiver/
 | `model` | 3 | Request/response records |
 | `service` | 12 | Processing pipeline, enrichment, transformation, routing |
 | `fhir` | 1 | HAPI FHIR parsing wrapper |
-| `exception` | 5 | Custom exceptions and global error handler |
+| `exception` | 6 | Custom exceptions and global error handler |
 
 ### 5.2 Test Structure
 
@@ -886,6 +888,15 @@ Separate from inbound. The adaptor authenticates to OpenMRS using credentials co
 - The resource is answered 503, so the caller retries the delivery. This holds for lookups and for the create or update itself.
 - `basic`: nothing is cached. Every call sends the configured user name and password. OpenMRS's session cookie (`JSESSIONID`) is not kept.
 - `oauth2`: the token is cached until shortly before it expires. On a 401, `BearerTokenInterceptor` drops it, so the next try fetches a new token.
+
+**How the OAuth2 token is read (`oauth2`):**
+- The token server's answer is read as JSON. Example: `{"access_token":"abc","expires_in":300,"token_type":"Bearer"}`.
+- `access_token` is required.
+- `expires_in` may be a number (`300`) or a numeric string (`"300"`). If it is missing or not usable, the token is kept for 300 s.
+- The token is fetched again 30 s before it expires.
+- The token is never logged.
+
+**When there is no token:** the token server is down, refuses the client (for example 400 `invalid_client`), or answers without an `access_token`. Then the call fails with `OAuth2TokenException`. The resource is answered 503, so the caller retries it. A 4xx from the token server is never taken as OpenMRS refusing the resource (422).
 
 ### 9.5 Configuration Summary
 
